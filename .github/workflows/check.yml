@@ -2,13 +2,15 @@ name: check
 on:
   push:
     branches: [main]
-    paths: ["Sources/**", "UITests/**", "project-tests.yml", ".github/workflows/check.yml"]
+    paths: ["Sources/**", "UITests/**", "project-tests.yml"]
   workflow_dispatch:
+    inputs:
+      runner: { description: 'macos-15-intel when no Apple silicon machine is free', default: 'macos-26' }
 permissions:
   contents: write
 jobs:
   walk:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

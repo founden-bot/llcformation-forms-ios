@@ -2,13 +2,15 @@ name: build
 on:
   push:
     branches: [main]
-    paths-ignore: ["store/**", "README.md", "UITests/**", "project-tests.yml", ".github/workflows/check.yml"]
+    paths-ignore: ["store/**", "README.md", "UITests/**", "project-tests.yml", "scripts/screenshots.sh", ".github/workflows/**"]
   workflow_dispatch:
+    inputs:
+      runner: { description: 'macos-15-intel when no Apple silicon machine is free', default: 'macos-26' }
 permissions:
   contents: write
 jobs:
   ios:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +41,8 @@ jobs:
           (cd build && zip -qry TaxForms.ipa Payload)
           ls -la build/TaxForms.ipa build/Payload/TaxForms.app
       - name: Screenshots
+        env:
+          SHOT_WAIT: ${{ contains(inputs.runner, 'intel') && '30' || '12' }}
         run: ./scripts/screenshots.sh
       - name: Captioned App Store screenshots
         run: |
