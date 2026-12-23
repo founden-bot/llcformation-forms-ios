@@ -153,7 +153,8 @@ struct SignView: View {
         "I am a U.S. citizen or other U.S. person (defined below); and",
         "The FATCA code(s) entered on this form (if any) indicating that I am exempt from FATCA reporting is correct.",
     ]
-    private var drawn: Bool { strokes.reduce(0) { $0 + $1.count } > 8 }
+    /// Something is written: the length of the lines, since how many points a stroke has depends on the phone.
+    private var drawn: Bool { strokes.reduce(0.0) { sum, s in sum + zip(s, s.dropFirst()).reduce(0.0) { $0 + hypot($1.1.x - $1.0.x, $1.1.y - $1.0.y) } } > 40 }
 
     var body: some View {
         NavigationStack {
