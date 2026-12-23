@@ -3,15 +3,17 @@
 
 Usage: asc.py <step> [args]   (FOUNDEN_BACKEND_URL, FOUNDEN_COMPANY_ID, FOUNDEN_API_TOKEN in the environment)
   info                    the app, its appInfo and its 1.0 version ids
+  version <1.1>           opens the next version once the one before is on sale (then listing, locales, pictures, build, review, submit)
   listing                 category, age rating, content rights, subtitle, privacy URL, description, keywords, URLs
   price                   free, in every territory
   screenshots <dir>       uploads the release's captioned store-*.png in <dir> to the 6.9"/6.7" iPhone slot: the W-9 first for the US (en-US, es-MX),
                           the W-8BEN first for every other listing
-  build <build number>    attaches that processed build to version 1.0
+  pictures <dir>          version 1.1 on: a folder of pictures per language (the workflow "pictures"), each to the listings that read it
+  build <build number>    attaches that processed build to the version being made
   review                  review contact details (REVIEW_FIRST, REVIEW_LAST, REVIEW_PHONE in the environment) + notes
   locales                 the storefront listings beyond en-US (listing.json "locales"), each with its own keywords, and its own words where it has them
   swap <build number>     withdraws a submission still waiting for review and attaches a corrected build (then run submit)
-  submit                  submits version 1.0 for review; run again after a timeout, it reports a submission already waiting
+  submit                  submits the version for review; run again after a timeout, it reports a submission already waiting
 The listing text lives in listing.json beside this file.
 """
 import hashlib, json, os, sys, time, urllib.request, urllib.error
@@ -38,6 +40,9 @@ def call(method, path, body=None):
         raise SystemExit(f"{method} {path} -> {e.code}: {e.read().decode()[:1500]}")
 
 
+DONE = ("READY_FOR_DISTRIBUTION", "REPLACED_WITH_NEW_VERSION")
+
+
 def ids():
     apps = call("GET", f"v1/apps?filter[bundleId]={BUNDLE}")["data"]
     if not apps:
@@ -46,8 +51,26 @@ def ids():
     infos = call("GET", f"v1/apps/{app}/appInfos")["data"]
     info = next((i for i in infos if i["attributes"].get("appStoreState") != "READY_FOR_SALE"), infos[0])["id"]
     versions = call("GET", f"v1/apps/{app}/appStoreVersions?filter[platform]=IOS")["data"]
-    version = versions[0]["id"] if versions else None
+    # The version still being made, when there is one beside the one on sale.
+    making = [v for v in versions if v["attributes"]["appVersionState"] not in DONE]
+    version = (making or versions or [{"id": None}])[0]["id"]
     return app, info, version
+
+
+def version(number):
+    app, _, _ = ids()
+    waiting = [v["attributes"] for v in call("GET", f"v1/apps/{app}/appStoreVersions?filter[platform]=IOS")["data"] if v["attributes"]["appVersionState"] not in DONE]
+    if waiting:
+        raise SystemExit(f"version {waiting[0]['versionString']} is still {waiting[0]['appVersionState']}; nothing changed")
+    made = call("POST", "v1/appStoreVersions", {"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": number, "releaseType": "AFTER_APPROVAL",
+                "copyright": META["copyright"]}, "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]
+    print("version", number, made["id"])
+
+
+def news(version, extra):
+    """What's new, which Apple wants in every language of an update and refuses for a first version."""
+    first = call("GET", f"v1/appStoreVersions/{version}")["data"]["attributes"]["versionString"] == "1.0"
+    return {} if first else {"whatsNew": extra.get("whatsNew", META["whatsNew"])}
 
 
 def listing():
@@ -72,7 +95,7 @@ def listing():
         if loc["attributes"]["locale"] == "en-US":
             call("PATCH", f"v1/appStoreVersionLocalizations/{loc['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {
                 "description": META["description"], "keywords": META["keywords"], "promotionalText": META["promotionalText"],
-                "supportUrl": META["supportUrl"], "marketingUrl": META["marketingUrl"]}}})
+                "supportUrl": META["supportUrl"], "marketingUrl": META["marketingUrl"], **news(version, META)}}})
     print("listing set", app, info, version)
 
 
@@ -107,13 +130,23 @@ US = ("en-US", "es-MX")
 SETS = {"us": ("01", "02", "03", "04", "05", "06", "07"), "abroad": ("10", "11", "02", "07", "04", "06")}
 
 
-def screenshots(folder, display="APP_IPHONE_67"):
+# The order of a language's own pictures: the W-9 first where the reader lives in the US, the W-8BEN first everywhere else.
+OWN = {"es-MX": ("01", "03", "04", "05", "02", "10")}
+
+
+def screenshots(folder, display="APP_IPHONE_67", own=False):
     from concurrent.futures import ThreadPoolExecutor
     _, _, version = ids()
-    files = {f.split("-")[1]: f for f in sorted(os.listdir(folder)) if f.startswith("store-") and f.endswith(".png")}
+    english = {} if own else {f.split("-")[1]: f for f in sorted(os.listdir(folder)) if f.startswith("store-") and f.endswith(".png")}
 
     def one(loc):
         locale = loc["attributes"]["locale"]
+        files = english
+        if own:
+            if locale.startswith("en-"):
+                return f"{locale}: kept as they are"
+            place = next(d for d in (locale, locale.split("-")[0]) if os.path.isdir(os.path.join(folder, d)))
+            files = {f[:2]: os.path.join(place, f) for f in sorted(os.listdir(os.path.join(folder, place)))}
         sets = call("GET", f"v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")["data"]
         s = next((x for x in sets if x["attributes"]["screenshotDisplayType"] == display), None)
         if s is None:
@@ -121,10 +154,10 @@ def screenshots(folder, display="APP_IPHONE_67"):
                  "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]
         for old in call("GET", f"v1/appScreenshotSets/{s['id']}/appScreenshots")["data"]:
             call("DELETE", f"v1/appScreenshots/{old['id']}")
-        for number in SETS["us" if locale in US else "abroad"]:
+        for number in OWN.get(locale, ("10", "11", "02")) if own else SETS["us" if locale in US else "abroad"]:
             name = files[number]
             data = open(os.path.join(folder, name), "rb").read()
-            shot = call("POST", "v1/appScreenshots", {"data": {"type": "appScreenshots", "attributes": {"fileName": name, "fileSize": len(data)},
+            shot = call("POST", "v1/appScreenshots", {"data": {"type": "appScreenshots", "attributes": {"fileName": os.path.basename(name), "fileSize": len(data)},
                    "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": s["id"]}}}}})["data"]
             for op in shot["attributes"]["uploadOperations"]:
                 part = data[op["offset"]:op["offset"] + op["length"]]
@@ -201,12 +234,18 @@ def locales():
         if locale in have_info:
             call("PATCH", f"v1/appInfoLocalizations/{have_info[locale]}", {"data": {"type": "appInfoLocalizations", "id": have_info[locale], "attributes": info_attrs}})
         else:
-            call("POST", "v1/appInfoLocalizations", {"data": {"type": "appInfoLocalizations", "attributes": {"locale": locale, **info_attrs},
-                 "relationships": {"appInfo": {"data": {"type": "appInfos", "id": info}}}}})
+            try:
+                call("POST", "v1/appInfoLocalizations", {"data": {"type": "appInfoLocalizations", "attributes": {"locale": locale, **info_attrs},
+                     "relationships": {"appInfo": {"data": {"type": "appInfos", "id": info}}}}})
+            except SystemExit as refused:
+                if locale not in ("bn-BD", "ur-PK"):  # not every version of the store has these two; without them it shows the English page there
+                    raise
+                print("not taken:", locale, str(refused)[:300])
+                continue
         # Apple adds the version text of a language itself once its app name exists, so it is read after that.
         have_ver = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"v1/appStoreVersions/{version}/appStoreVersionLocalizations?limit=50")["data"]}
         ver_attrs = {"description": extra.get("description", META["description"]), "keywords": extra["keywords"],
-                     "promotionalText": extra["promotionalText"], "supportUrl": META["supportUrl"], "marketingUrl": extra.get("marketingUrl", META["marketingUrl"])}
+                     "promotionalText": extra["promotionalText"], "supportUrl": META["supportUrl"], "marketingUrl": extra.get("marketingUrl", META["marketingUrl"]), **news(version, extra)}
         if locale in have_ver:
             call("PATCH", f"v1/appStoreVersionLocalizations/{have_ver[locale]}", {"data": {"type": "appStoreVersionLocalizations", "id": have_ver[locale], "attributes": ver_attrs}})
         else:
@@ -266,6 +305,10 @@ if __name__ == "__main__":
         build(sys.argv[2])
     elif step == "review":
         review()
+    elif step == "version":
+        version(sys.argv[2])
+    elif step == "pictures":
+        screenshots(sys.argv[2], own=True)
     elif step == "locales":
         locales()
     elif step == "swap":

@@ -1,0 +1,110 @@
+{
+ "es-MX": {
+  "01": "Un W-9 firmado en dos minutos",
+  "02": "Los formularios del IRS, en palabras sencillas",
+  "03": "Di a quién le pagan. La casilla correcta sale sola.",
+  "04": "Firma con el dedo",
+  "05": "Un 1099-NEC para cada trabajador independiente",
+  "10": "¿Fuera de EE. UU.? Tu W-8BEN en PDF"
+ },
+ "es": {
+  "10": "¿Te paga un cliente de EE. UU.? Tu W-8BEN en PDF",
+  "11": "Preguntas en español, cada dato en su línea",
+  "02": "Los formularios del IRS, en palabras sencillas"
+ },
+ "pt": {
+  "10": "Recebe de um cliente dos EUA? Seu W-8BEN em PDF",
+  "11": "Perguntas em português, cada dado na sua linha",
+  "02": "Os formulários do IRS, em palavras simples"
+ },
+ "fr": {
+  "10": "Payé par un client américain ? Votre W-8BEN en PDF",
+  "11": "Des questions en français, la bonne ligne",
+  "02": "Les formulaires de l'IRS, en mots simples"
+ },
+ "de": {
+  "10": "Ein US-Kunde zahlt? Dein W-8BEN als PDF",
+  "11": "Fragen auf Deutsch, alles in der richtigen Zeile",
+  "02": "Die Formulare des IRS, einfach erklärt"
+ },
+ "it": {
+  "10": "Ti paga un cliente USA? Il tuo W-8BEN in PDF",
+  "11": "Domande in italiano, ogni dato nella riga giusta",
+  "02": "I moduli dell'IRS, in parole semplici"
+ },
+ "nl": {
+  "10": "Betaald door een klant in de VS? Je W-8BEN als pdf",
+  "11": "Vragen in het Nederlands, alles op de juiste regel",
+  "02": "De formulieren van de IRS, in gewone woorden"
+ },
+ "pl": {
+  "10": "Płaci Ci klient z USA? Twój W-8BEN w PDF",
+  "11": "Pytania po polsku, każda odpowiedź we właściwym wierszu",
+  "02": "Formularze IRS prostymi słowami"
+ },
+ "tr": {
+  "10": "ABD'li müşteri mi ödüyor? W-8BEN'in PDF olarak hazır",
+  "11": "Sorular Türkçe, her yanıt doğru satırda",
+  "02": "IRS'in formları, sade sözlerle"
+ },
+ "id": {
+  "10": "Dibayar klien AS? W-8BEN Anda dalam PDF",
+  "11": "Pertanyaan berbahasa Indonesia, baris yang tepat",
+  "02": "Formulir IRS, dengan kata-kata sederhana"
+ },
+ "vi": {
+  "10": "Khách Mỹ trả tiền cho bạn? W-8BEN dạng PDF đây",
+  "11": "Câu hỏi bằng tiếng Việt, điền đúng từng dòng",
+  "02": "Mẫu của chính IRS, bằng lời dễ hiểu"
+ },
+ "uk": {
+  "10": "Платить клієнт зі США? Ваша W-8BEN у PDF",
+  "11": "Запитання українською, усе в потрібному рядку",
+  "02": "Форми самої IRS простими словами"
+ },
+ "ru": {
+  "10": "Платит клиент из США? Ваша W-8BEN в PDF",
+  "11": "Вопросы на русском, всё в нужной строке",
+  "02": "Формы самой IRS простыми словами"
+ },
+ "ja": {
+  "10": "アメリカから報酬を\n受け取る方へ。\nW-8BENをPDFで",
+  "11": "質問は日本語。\n正しい行に記入",
+  "02": "IRSの用紙を、\nわかりやすい言葉で"
+ },
+ "ko": {
+  "10": "미국 거래처에서\n돈을 받나요?\nW-8BEN을 PDF로",
+  "11": "질문은 한국어로,\n답은 맞는 줄에",
+  "02": "IRS 공식 양식을\n쉬운 말로"
+ },
+ "zh-Hant": {
+  "10": "美國客戶付款給你？\n你的 W-8BEN PDF",
+  "11": "中文提問，\n填在正確的那一行",
+  "02": "IRS 官方表格，\n簡單易懂"
+ },
+ "ar": {
+  "10": "‏يدفع لك عميل أمريكي؟ نموذج W-8BEN بصيغة PDF",
+  "11": "‏أسئلة بالعربية، وكل إجابة في سطرها",
+  "02": "‏نماذج IRS بكلمات بسيطة"
+ },
+ "hi": {
+  "10": "अमेरिकी क्लाइंट से पेमेंट? आपका W-8BEN PDF में",
+  "11": "सवाल हिंदी में, जवाब सही लाइन में",
+  "02": "IRS के अपने फ़ॉर्म, आसान शब्दों में"
+ },
+ "bn": {
+  "10": "মার্কিন ক্লায়েন্ট টাকা দেয়? আপনার W-8BEN PDF-এ",
+  "11": "প্রশ্ন বাংলায়, উত্তর ঠিক লাইনে",
+  "02": "IRS-এর নিজস্ব ফর্ম, সহজ কথায়"
+ },
+ "ur": {
+  "10": "‏امریکی کلائنٹ ادائیگی کرتا ہے؟ آپ کا W-8BEN، PDF میں",
+  "11": "‏سوال اردو میں، جواب صحیح لائن میں",
+  "02": "‏IRS کے اپنے فارم، آسان لفظوں میں"
+ },
+ "zh-Hans": {
+  "10": "美国客户付款给你？\n你的 W-8BEN PDF",
+  "11": "中文提问，\n填在正确的那一行",
+  "02": "IRS 官方表格，\n简单易懂"
+ }
+}

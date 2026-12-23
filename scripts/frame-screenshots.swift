@@ -1,5 +1,5 @@
 // App Store screenshots with a headline: each raw simulator capture (1320 x 2868) set on the brand teal with a headline
-// above it, the store's 6.9" size. Usage: frame-screenshots <raw dir> <out dir>
+// above it, the store's 6.9" size. Usage: frame-screenshots <raw dir> <out dir> [<store/picture-words.json> <language>]
 // Captions by file-name prefix; brand: white words on the brand teal.
 import CoreGraphics
 import CoreText
@@ -7,10 +7,10 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-let captions: [String: String] = [
+let english: [String: String] = [
     "01": "A signed W-9\nin two minutes",
     "02": "The IRS's own forms,\nin plain words",
-    "03": "Say who is paid. It picks\nthe right box and number",
+    "03": "Say who is paid.\nIt picks the right box",
     "04": "Sign with\nyour finger",
     "05": "A 1099-NEC for\nevery freelancer",
     "06": "Send it again\nany time",
@@ -18,6 +18,11 @@ let captions: [String: String] = [
     "10": "Paid by a US client?\nYour W-8BEN as a PDF",
     "11": "Plain questions,\nthe right line",
 ]
+/// The headlines of one language; a form's name (W-8BEN) never breaks at its hyphen.
+let captions: [String: String] = CommandLine.arguments.count < 5 ? english : try {
+    let all = try JSONDecoder().decode([String: [String: String]].self, from: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[3])))
+    return all[CommandLine.arguments[4]]!.mapValues { $0.replacingOccurrences(of: "W-", with: "W\u{2011}").replacingOccurrences(of: "1099-", with: "1099\u{2011}") }
+}()
 let W = 1320, H = 2868
 let space = CGColorSpace(name: CGColorSpace.sRGB)!
 let paper = CGColor(srgbRed: 0x0E / 255, green: 0x74 / 255, blue: 0x90 / 255, alpha: 1)
@@ -40,7 +45,6 @@ for name in files {
     ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
 
     // Headline: centred, two lines, in the system's bold face.
-    let font = CTFontCreateUIFontForLanguage(.emphasizedSystem, 104, nil)!
     let para: CTParagraphStyle = {
         var align = CTTextAlignment.center
         var spacing: CGFloat = 1.05
@@ -50,13 +54,25 @@ for name in files {
         ]
         return CTParagraphStyleCreate(settings, settings.count)
     }()
-    let text = NSAttributedString(string: caption, attributes: [
-        NSAttributedString.Key(kCTFontAttributeName as String): font,
-        NSAttributedString.Key(kCTForegroundColorAttributeName as String): ink,
-        NSAttributedString.Key(kCTParagraphStyleAttributeName as String): para,
-    ])
-    let setter = CTFramesetterCreateWithAttributedString(text)
-    let textBox = CGRect(x: 80, y: CGFloat(H) - 540, width: CGFloat(W) - 160, height: 420)
+    func headline(_ size: CGFloat) -> CTFramesetter {
+        CTFramesetterCreateWithAttributedString(NSAttributedString(string: caption, attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateUIFontForLanguage(.emphasizedSystem, size, nil)!,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): ink,
+            NSAttributedString.Key(kCTParagraphStyleAttributeName as String): para,
+        ]))
+    }
+    var size: CGFloat = 104
+    var setter = headline(size)
+    while size > 60, CTFramesetterSuggestFrameSizeWithConstraints(setter, CFRange(location: 0, length: 0), nil, CGSize(width: CGFloat(W) - 160, height: 4000), nil).height > 400 { size -= 4; setter = headline(size) }
+    // The narrowest box that keeps the same number of lines, so no word is left alone on the last one.
+    func lines(_ width: CGFloat) -> Int {
+        let tall = CTFramesetterCreateFrame(setter, CFRange(location: 0, length: 0), CGPath(rect: CGRect(x: 0, y: 0, width: width, height: 4000), transform: nil), nil)
+        return CFArrayGetCount(CTFrameGetLines(tall))
+    }
+    var width = CGFloat(W) - 160
+    let count = lines(width)
+    while width > 400, lines(width - 20) == count { width -= 20 }
+    let textBox = CGRect(x: (CGFloat(W) - width) / 2, y: CGFloat(H) - 540, width: width, height: 420)
     let frame = CTFramesetterCreateFrame(setter, CFRange(location: 0, length: 0), CGPath(rect: textBox, transform: nil), nil)
     CTFrameDraw(frame, ctx)
 
