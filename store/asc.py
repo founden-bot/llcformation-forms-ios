@@ -5,7 +5,8 @@ Usage: asc.py <step> [args]   (FOUNDEN_BACKEND_URL, FOUNDEN_COMPANY_ID, FOUNDEN_
   info                    the app, its appInfo and its 1.0 version ids
   listing                 category, age rating, content rights, subtitle, privacy URL, description, keywords, URLs
   price                   free, in every territory
-  screenshots <dir>       uploads the PNGs in <dir> (sorted; the release's store-*.png, captioned) to the 6.9"/6.7" iPhone slot of en-US
+  screenshots <dir>       uploads the release's captioned store-*.png in <dir> to the 6.9"/6.7" iPhone slot: the W-9 first for the US (en-US, es-MX),
+                          the W-8BEN first for every other listing
   build <build number>    attaches that processed build to version 1.0
   review                  review contact details (REVIEW_FIRST, REVIEW_LAST, REVIEW_PHONE in the environment) + notes
   locales                 the storefront listings beyond en-US (listing.json "locales"), each with its own keywords, and its own words where it has them
@@ -61,13 +62,13 @@ def listing():
     skip = ("kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "gracRatingClassificationNumber", "developerAgeRatingInfoUrl")
     attrs = {k: (False if k in AGE_YES_NO else "NONE") for k in age["attributes"] if k not in skip}
     call("PATCH", f"v1/ageRatingDeclarations/{age['id']}", {"data": {"type": "ageRatingDeclarations", "id": age["id"], "attributes": attrs}})
-    for loc in call("GET", f"v1/appInfos/{info}/appInfoLocalizations")["data"]:
+    for loc in call("GET", f"v1/appInfos/{info}/appInfoLocalizations?limit=50")["data"]:
         if loc["attributes"]["locale"] == "en-US":
             call("PATCH", f"v1/appInfoLocalizations/{loc['id']}", {"data": {"type": "appInfoLocalizations", "id": loc["id"], "attributes": {
                 "subtitle": META["subtitle"], "privacyPolicyUrl": META["privacyPolicyUrl"]}}})
     call("PATCH", f"v1/appStoreVersions/{version}", {"data": {"type": "appStoreVersions", "id": version, "attributes": {
         "copyright": META["copyright"]}}})
-    for loc in call("GET", f"v1/appStoreVersions/{version}/appStoreVersionLocalizations")["data"]:
+    for loc in call("GET", f"v1/appStoreVersions/{version}/appStoreVersionLocalizations?limit=50")["data"]:
         if loc["attributes"]["locale"] == "en-US":
             call("PATCH", f"v1/appStoreVersionLocalizations/{loc['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {
                 "description": META["description"], "keywords": META["keywords"], "promotionalText": META["promotionalText"],
@@ -102,34 +103,47 @@ def price():
     print("free in", len(territories), "territories")
 
 
+US = ("en-US", "es-MX")
+SETS = {"us": ("01", "02", "03", "04", "05", "06", "07"), "abroad": ("10", "11", "02", "07", "04", "06")}
+
+
 def screenshots(folder, display="APP_IPHONE_67"):
+    from concurrent.futures import ThreadPoolExecutor
     _, _, version = ids()
-    loc = next(l for l in call("GET", f"v1/appStoreVersions/{version}/appStoreVersionLocalizations")["data"] if l["attributes"]["locale"] == "en-US")
-    sets = call("GET", f"v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")["data"]
-    s = next((x for x in sets if x["attributes"]["screenshotDisplayType"] == display), None)
-    if s is None:
-        s = call("POST", "v1/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": display},
-             "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]
-    for old in call("GET", f"v1/appScreenshotSets/{s['id']}/appScreenshots")["data"]:
-        call("DELETE", f"v1/appScreenshots/{old['id']}")
-    for name in sorted(f for f in os.listdir(folder) if f.endswith(".png")):
-        data = open(os.path.join(folder, name), "rb").read()
-        shot = call("POST", "v1/appScreenshots", {"data": {"type": "appScreenshots", "attributes": {"fileName": name, "fileSize": len(data)},
-               "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": s["id"]}}}}})["data"]
-        for op in shot["attributes"]["uploadOperations"]:
-            part = data[op["offset"]:op["offset"] + op["length"]]
-            req = urllib.request.Request(op["url"], data=part, method=op["method"],
-                                         headers={h["name"]: h["value"] for h in op.get("requestHeaders", [])})
-            urllib.request.urlopen(req, timeout=120).read()
-        call("PATCH", f"v1/appScreenshots/{shot['id']}", {"data": {"type": "appScreenshots", "id": shot["id"], "attributes": {
-            "uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
-        print("uploaded", name)
+    files = {f.split("-")[1]: f for f in sorted(os.listdir(folder)) if f.startswith("store-") and f.endswith(".png")}
+
+    def one(loc):
+        locale = loc["attributes"]["locale"]
+        sets = call("GET", f"v1/appStoreVersionLocalizations/{loc['id']}/appScreenshotSets")["data"]
+        s = next((x for x in sets if x["attributes"]["screenshotDisplayType"] == display), None)
+        if s is None:
+            s = call("POST", "v1/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": display},
+                 "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"]}}}}})["data"]
+        for old in call("GET", f"v1/appScreenshotSets/{s['id']}/appScreenshots")["data"]:
+            call("DELETE", f"v1/appScreenshots/{old['id']}")
+        for number in SETS["us" if locale in US else "abroad"]:
+            name = files[number]
+            data = open(os.path.join(folder, name), "rb").read()
+            shot = call("POST", "v1/appScreenshots", {"data": {"type": "appScreenshots", "attributes": {"fileName": name, "fileSize": len(data)},
+                   "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": s["id"]}}}}})["data"]
+            for op in shot["attributes"]["uploadOperations"]:
+                part = data[op["offset"]:op["offset"] + op["length"]]
+                req = urllib.request.Request(op["url"], data=part, method=op["method"],
+                                             headers={h["name"]: h["value"] for h in op.get("requestHeaders", [])})
+                urllib.request.urlopen(req, timeout=120).read()
+            call("PATCH", f"v1/appScreenshots/{shot['id']}", {"data": {"type": "appScreenshots", "id": shot["id"], "attributes": {
+                "uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+        return locale
+
+    with ThreadPoolExecutor(4) as pool:
+        for locale in pool.map(one, call("GET", f"v1/appStoreVersions/{version}/appStoreVersionLocalizations?limit=50")["data"]):
+            print("pictures in", locale, flush=True)
 
 
 def preview(path, display="IPHONE_67"):
     """The app preview video (886 x 1920, 15-30 s) for the iPhone 6.9"/6.7" set, replacing any earlier one."""
     _, _, version = ids()
-    loc = next(l for l in call("GET", f"v1/appStoreVersions/{version}/appStoreVersionLocalizations")["data"] if l["attributes"]["locale"] == "en-US")
+    loc = next(l for l in call("GET", f"v1/appStoreVersions/{version}/appStoreVersionLocalizations?limit=50")["data"] if l["attributes"]["locale"] == "en-US")
     sets = call("GET", f"v1/appStoreVersionLocalizations/{loc['id']}/appPreviewSets")["data"]
     s = next((x for x in sets if x["attributes"]["previewType"] == display), None)
     if s is None:
@@ -181,7 +195,7 @@ def review():
 
 def locales():
     _, info, version = ids()
-    have_info = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"v1/appInfos/{info}/appInfoLocalizations")["data"]}
+    have_info = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"v1/appInfos/{info}/appInfoLocalizations?limit=50")["data"]}
     for locale, extra in META.get("locales", {}).items():
         info_attrs = {"name": extra.get("name", META["name"]), "subtitle": extra.get("subtitle", META["subtitle"]), "privacyPolicyUrl": META["privacyPolicyUrl"]}
         if locale in have_info:
@@ -190,7 +204,7 @@ def locales():
             call("POST", "v1/appInfoLocalizations", {"data": {"type": "appInfoLocalizations", "attributes": {"locale": locale, **info_attrs},
                  "relationships": {"appInfo": {"data": {"type": "appInfos", "id": info}}}}})
         # Apple adds the version text of a language itself once its app name exists, so it is read after that.
-        have_ver = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"v1/appStoreVersions/{version}/appStoreVersionLocalizations")["data"]}
+        have_ver = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"v1/appStoreVersions/{version}/appStoreVersionLocalizations?limit=50")["data"]}
         ver_attrs = {"description": extra.get("description", META["description"]), "keywords": extra["keywords"],
                      "promotionalText": extra["promotionalText"], "supportUrl": META["supportUrl"], "marketingUrl": META["marketingUrl"]}
         if locale in have_ver:

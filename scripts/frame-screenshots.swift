@@ -15,6 +15,8 @@ let captions: [String: String] = [
     "05": "A 1099-NEC for\nevery freelancer",
     "06": "Send it again\nany time",
     "07": "Apply for an EIN\nfrom abroad",
+    "10": "Paid by a US client?\nYour W-8BEN as a PDF",
+    "11": "Plain questions,\nthe right line",
 ]
 let W = 1320, H = 2868
 let space = CGColorSpace(name: CGColorSpace.sRGB)!

@@ -25,4 +25,6 @@ shot 06-saved -tab saved -signed
 shot 07-ss4 -done ss4
 shot 08-s-corp -open f2553
 shot 09-about -tab about
+shot 10-w8ben -done w8ben
+shot 11-w8ben-questions -open w8ben
 sips -g pixelWidth -g pixelHeight build/screenshots/*.png
