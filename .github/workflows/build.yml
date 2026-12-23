@@ -17,7 +17,7 @@ jobs:
       - name: Select Xcode
         run: ./scripts/select-xcode.sh
       - name: Tools
-        run: brew install xcodegen
+        run: curl -sfL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$RUNNER_TEMP/xcodegen.zip" && unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP" && echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - name: App icon
         run: swift scripts/make-icon.swift Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
       - name: Project
