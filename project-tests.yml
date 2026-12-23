@@ -1,0 +1,18 @@
+# The app plus a robot that taps through it (.github/workflows/check.yml): `xcodegen generate --spec project-tests.yml`.
+include: [project.yml]
+name: TaxFormsCheck
+targets:
+  TaxFormsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: TaxForms }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: cc.llcformation.forms.uitests
+        CODE_SIGN_STYLE: Automatic
+schemes:
+  TaxFormsCheck:
+    build: { targets: { TaxForms: all } }
+    test: { targets: [TaxFormsUITests] }
