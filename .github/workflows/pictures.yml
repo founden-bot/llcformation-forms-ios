@@ -1,0 +1,43 @@
+name: pictures
+# The App Store pictures of the app in every language it speaks, kept as pictures-<n>/pictures.zip: one folder per listing language.
+on:
+  workflow_dispatch:
+    inputs:
+      runner: { description: 'macos-15-intel when no Apple silicon machine is free', default: 'macos-15' }
+permissions:
+  contents: write
+jobs:
+  languages:
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: ./scripts/select-xcode.sh
+      - name: Tools
+        run: curl -sfL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$RUNNER_TEMP/xcodegen.zip" && unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP" && echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: App icon
+        run: swift scripts/make-icon.swift Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+      - name: Project
+        run: |
+          sed -i '' "s/CURRENT_PROJECT_VERSION: \"1\"/CURRENT_PROJECT_VERSION: \"${GITHUB_RUN_NUMBER}\"/" project.yml
+          xcodegen generate
+      - name: Simulator build
+        run: |
+          set -o pipefail
+          xcodebuild -project TaxForms.xcodeproj -scheme TaxForms -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 \
+            || { grep -E "error:|warning: .*(deprecated|never)" build.log | sort -u | head -60; tail -5 build.log; exit 1; }
+          grep -E "warning:" build.log | sort -u | head -20 || true
+      - name: Pictures
+        env:
+          SHOT_WAIT: ${{ contains(inputs.runner, 'intel') && '20' || '8' }}
+        run: |
+          ./scripts/pictures.sh build/raw
+          swiftc -O scripts/frame-screenshots.swift -o build/frame
+          for lang in $(ls build/raw); do build/frame "build/raw/$lang" "build/pictures/$lang" store/picture-words.json "$lang"; done
+          (cd build/pictures && zip -qr ../pictures.zip .)
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "pictures-${GITHUB_RUN_NUMBER}" build/pictures.zip --prerelease --title "Pictures ${GITHUB_RUN_NUMBER}" --notes "The App Store pictures in every language the app speaks."
