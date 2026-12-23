@@ -206,7 +206,7 @@ def locales():
         # Apple adds the version text of a language itself once its app name exists, so it is read after that.
         have_ver = {l["attributes"]["locale"]: l["id"] for l in call("GET", f"v1/appStoreVersions/{version}/appStoreVersionLocalizations?limit=50")["data"]}
         ver_attrs = {"description": extra.get("description", META["description"]), "keywords": extra["keywords"],
-                     "promotionalText": extra["promotionalText"], "supportUrl": META["supportUrl"], "marketingUrl": META["marketingUrl"]}
+                     "promotionalText": extra["promotionalText"], "supportUrl": META["supportUrl"], "marketingUrl": extra.get("marketingUrl", META["marketingUrl"])}
         if locale in have_ver:
             call("PATCH", f"v1/appStoreVersionLocalizations/{have_ver[locale]}", {"data": {"type": "appStoreVersionLocalizations", "id": have_ver[locale], "attributes": ver_attrs}})
         else:
