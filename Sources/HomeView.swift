@@ -17,7 +17,7 @@ struct HomeView: View {
                 Section {
                     ForEach(group.forms) { form in
                         Button { path.append(.form(store.begin(form.id))) } label: { FormCard(form: form) }
-                            .accessibilityLabel("Form \(form.number). \(form.title)")
+                            .accessibilityLabel(Text(verbatim: "\(String(localized: "Form \(form.named)")). \(form.title)"))
                     }
                     if group.forms.contains(where: { $0.id == "nec" }) {
                         ShareLink(item: Engine.shared.request("W-9")) { Label("Ask someone for their W-9", systemImage: "square.and.arrow.up") }
@@ -38,7 +38,7 @@ struct FormCard: View {
         HStack(spacing: 14) {
             Paper(number: form.number)
             VStack(alignment: .leading, spacing: 3) {
-                Text("Form \(form.number)").font(.headline).foregroundStyle(Color.primary)
+                Text("Form \(form.named)").font(.headline).foregroundStyle(Color.primary)
                 Text(form.title).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -73,7 +73,7 @@ struct Heading: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if !title.isEmpty { Text(title).font(.headline).foregroundStyle(Color.primary) }
+            if !title.isEmpty { Text(said(title)).font(.headline).foregroundStyle(Color.primary) }
             if let note { Text(note).font(.subheadline).foregroundStyle(Color.secondary) }
         }
         .textCase(nil)
@@ -89,8 +89,8 @@ struct SavedRow: View {
         HStack(spacing: 14) {
             Paper(number: form?.number ?? "")
             VStack(alignment: .leading, spacing: 3) {
-                Text(entry.who.isEmpty ? "Form \(form?.number ?? "")" : entry.who).font(.headline).foregroundStyle(Color.primary).lineLimit(2)
-                Text("\(entry.made ? (entry.signature == nil ? "Ready" : "Signed") : "Not finished"), \(entry.changed.formatted(date: .abbreviated, time: .omitted))").font(.subheadline).foregroundStyle(Color.secondary)
+                Text(entry.who.isEmpty ? String(localized: "Form \(form?.named ?? "")") : entry.who).font(.headline).foregroundStyle(Color.primary).lineLimit(2)
+                Text(verbatim: "\(said(entry.made ? (entry.signature == nil ? "Ready" : "Signed") : "Not finished")) · \(entry.changed.formatted(date: .abbreviated, time: .omitted))").font(.subheadline).foregroundStyle(Color.secondary)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(.tertiaryLabel))
@@ -118,10 +118,17 @@ struct SavedView: View {
                         Button { path.append(entry.made ? .done(entry.id) : .form(entry.id)) } label: { SavedRow(entry: entry) }
                     }
                     .onDelete { rows in store.remove(rows.map { store.saved[$0].id }) }
-                } footer: { Text("Kept on this iPhone only. Swipe a form to the left to delete it.") }
+                } footer: { Text("Kept on this iPhone only.") }
             }
         }
         .navigationTitle("Saved")
         .toolbar { if !store.saved.isEmpty { EditButton() } }
+    }
+}
+
+extension View {
+    /// A form that asks in English reads from the left, also on a phone set to a language that reads from the right.
+    @ViewBuilder func reads(form: String) -> some View {
+        if Engine.shared.kind(form)?.own == false { environment(\.layoutDirection, .leftToRight) } else { self }
     }
 }

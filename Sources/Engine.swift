@@ -1,6 +1,14 @@
 import Foundation
 @preconcurrency import JavaScriptCore
 
+/// A phrase in the phone's language, by its English (Resources/<language>.lproj, written by the site's scripts/build-forms-app.mjs).
+func said(_ english: String) -> String { NSLocalizedString(english, comment: "") }
+/// Several phrases in one line, with the comma of the phone's language.
+func listed(_ items: [String]) -> String {
+    let language = Bundle.main.preferredLocalizations.first ?? "en"
+    return items.joined(separator: language == "ja" || language.hasPrefix("zh") ? "、" : language == "ar" || language == "ur" ? "، " : ", ")
+}
+
 /// One line of a form's screen, as the engine describes it (Resources/engine.js).
 struct FormRow: Codable, Identifiable, Equatable {
     struct Option: Codable, Identifiable, Equatable { var id: String; var name: String; var note: String? }
@@ -55,7 +63,17 @@ struct MadeForm: Codable {
     var signed: Bool
 }
 
-struct FormKind: Codable, Identifiable, Hashable { var id: String; var number: String; var title: String; var revision: String; var file: String }
+struct FormKind: Codable, Identifiable, Hashable {
+    var id: String
+    var number: String
+    var title: String
+    var revision: String
+    var file: String
+    /// It asks its questions in the phone's language; the others ask in English.
+    var own: Bool
+    /// The number inside a phrase: a mark in front keeps "1099-NEC" from turning into "NEC-1099" between words that read from the right.
+    var named: String { said("Tax forms").first.map { $0 >= "\u{0590}" && $0 <= "\u{08FF}" } == true ? "\u{200E}" + number : number }
+}
 struct FormGroup: Codable, Identifiable { var title: String; var forms: [FormKind]; var id: String { title } }
 
 struct Signature: Codable, Equatable {
@@ -71,7 +89,8 @@ final class Engine: @unchecked Sendable {
     private let queue = DispatchQueue(label: "cc.llcformation.forms.engine", qos: .userInitiated)
     private let context: JSContext
 
-    init(resources: URL) {
+    /// The language of the app's own screens, which the forms then speak too.
+    init(resources: URL, language: String = Bundle.main.preferredLocalizations.first ?? "en") {
         context = JSContext()
         let readForm: @convention(block) (String) -> String = { path in
             let name = (path as NSString).lastPathComponent
@@ -82,6 +101,7 @@ final class Engine: @unchecked Sendable {
         if let script = try? String(contentsOf: resources.appendingPathComponent("engine.js"), encoding: .utf8) {
             context.evaluateScript(script)
             // A promise is settled by the time the call into the script returns, so its answer waits here.
+            context.objectForKeyedSubscript("FormsApp")?.forProperty("engine")?.invokeMethod("language", withArguments: [language])
             context.evaluateScript("var made=null,failed=null;function makeForm(f,k,s,t){made=failed=null;FormsApp.engine.make(f,k,s,t).then(function(r){made=r},function(e){failed=String(e)})}")
         }
     }
@@ -106,6 +126,8 @@ final class Engine: @unchecked Sendable {
     func describe(_ form: String, _ kept: String) -> FormScreen { Self.read(ask("describe", [form, kept, Self.today()])) ?? FormScreen(sections: [], can: false, blank: [], who: "", next: []) }
     func answer(_ form: String, _ kept: String, _ row: String, _ value: Any) -> String { ask("answer", [form, kept, row, value, Self.today()]) }
     func request(_ form: String) -> String { ask("ask", [form]) }
+    /// The page about what a US LLC costs, in the phone's language.
+    lazy var guide: String = { let page = ask("guide", []); return page.isEmpty ? "/" : page }()
 
     /// Writes the PDF. Takes a second or so on an older phone, so it is never asked for on the main thread.
     func make(_ form: String, _ kept: String, _ signature: Signature?) async -> MadeForm? {

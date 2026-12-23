@@ -18,7 +18,7 @@ struct DoneView: View {
     @State private var used = false
 
     private var entry: SavedForm? { store.entry(id) }
-    private var number: String { Engine.shared.kind(entry?.form ?? "")?.number ?? "" }
+    private var number: String { Engine.shared.kind(entry?.form ?? "")?.named ?? "" }
 
     var body: some View {
         List {
@@ -31,7 +31,7 @@ struct DoneView: View {
                 Section {
                     ForEach(Array(made.steps.enumerated()), id: \.offset) { i, step in
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text("\(i + 1)").font(.subheadline.monospacedDigit().weight(.semibold)).foregroundStyle(Color.secondary)
+                            Text(verbatim: "\(i + 1)").font(.subheadline.monospacedDigit().weight(.semibold)).foregroundStyle(Color.secondary)
                             Text(step).font(.subheadline).textSelection(.enabled)
                         }
                         .padding(.vertical, 2)
@@ -45,11 +45,12 @@ struct DoneView: View {
                 HStack { Spacer(); ProgressView(); Spacer() }
             }
         }
+        .reads(form: entry?.form ?? "")
         .navigationTitle("Your \(number)")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: entry?.signature) { await load() }
         .fullScreenCover(isPresented: $signing) { SignView { sign($0) }.tint(Brand.teal) }
-        .sheet(isPresented: $reading) { if let made { PDFSheet(made: made, title: "Form \(number)").tint(Brand.teal) } }
+        .sheet(isPresented: $reading) { if let made { PDFSheet(made: made, title: String(localized: "Form \(number)")).tint(Brand.teal) } }
         .onAppear { if Launch.signing { signing = true } }
         .onDisappear(perform: praise)
     }
@@ -64,10 +65,10 @@ struct DoneView: View {
         if entry?.form == "w9", entry?.signature == nil {
             Button { signing = true } label: { Label("Sign it here", systemImage: "signature").font(.headline) }
                 .disabled(!made.blank.isEmpty)
-            if !made.blank.isEmpty { Text("To sign it here, first fill in \(made.blank.joined(separator: ", ")).").font(.footnote).foregroundStyle(Color.secondary) }
+            if !made.blank.isEmpty { Text("To sign it here, first fill in \(listed(made.blank)).").font(.footnote).foregroundStyle(Color.secondary) }
         }
         if let file {
-            ShareLink(item: file) { Label("Send or save the PDF", systemImage: "square.and.arrow.up").font(.headline) }
+            ShareLink(item: file) { Label("Send the PDF", systemImage: "square.and.arrow.up").font(.headline) }
                 .simultaneousGesture(TapGesture().onEnded { used = true })
         }
         Button { printForm(made); used = true } label: { Label("Print it", systemImage: "printer") }
@@ -163,7 +164,14 @@ struct SignView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Under penalties of perjury, I certify that:").font(.headline)
                         ForEach(Array(Self.certify.enumerated()), id: \.offset) { i, line in
-                            HStack(alignment: .firstTextBaseline, spacing: 8) { Text("\(i + 1)."); Text(line) }.font(.subheadline)
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(verbatim: "\(i + 1).")
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(said(line))
+                                    // What is signed is the form's own English: it stands under the IRS's translation of it.
+                                    if said(line) != line { Text(line).font(.footnote).foregroundStyle(Color.secondary) }
+                                }
+                            }.font(.subheadline)
                         }
                         Text("Has the IRS told you that you are subject to backup withholding? Then print the form, cross out item 2 and sign it with a pen.").font(.footnote).foregroundStyle(Color.secondary)
                     }

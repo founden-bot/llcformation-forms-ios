@@ -66,7 +66,7 @@ final class WalkTests: XCTestCase {
         keep("12-signing")
         app.buttons["Sign the form"].tap()
         XCTAssertTrue(app.navigationBars["Your W-9"].waitForExistence(timeout: 10))
-        let sent = app.buttons["Send or save the PDF"].firstMatch
+        let sent = app.buttons["Send the PDF"].firstMatch
         XCTAssertTrue(sent.waitForExistence(timeout: 10))
         sleep(2)
         keep("13-signed")
@@ -79,8 +79,8 @@ final class WalkTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         keep("14-saved")
         row.tap()
-        XCTAssertTrue(app.buttons["Send or save the PDF"].waitForExistence(timeout: 15))
-        app.buttons["Send or save the PDF"].tap()
+        XCTAssertTrue(app.buttons["Send the PDF"].waitForExistence(timeout: 15))
+        app.buttons["Send the PDF"].tap()
         sleep(4)
         keep("15-share")
     }
@@ -115,9 +115,32 @@ final class WalkTests: XCTestCase {
     func testEveryFormMakesItsPDF() {
         for form in ["w9", "nec", "ss4", "f2553", "w8ben"] {
             open(["-demo", "-done", form])
-            XCTAssertTrue(app.buttons["Send or save the PDF"].waitForExistence(timeout: 25), form)
+            XCTAssertTrue(app.buttons["Send the PDF"].waitForExistence(timeout: 25), form)
             keep("4-\(form)")
             app.terminate()
+        }
+    }
+
+    /// The app in four of its languages, one that reads from the right among them: the first screen, the W-8BEN's questions and the finished form.
+    func testSpeaksTheLanguageOfThePhone() {
+        for (language, forms, question) in [
+            ("es", "Formularios de impuestos", "¿A quién le pagan?"),
+            ("ar", "نماذج الضرائب", "لمن يُدفع المال؟"),
+            ("ja", "税務フォーム", "支払いを受けるのは誰ですか？"),
+            ("zh-Hant", "美國稅表", "誰收款？"),
+        ] {
+            let speaks = ["-AppleLanguages", "(\(language))"]
+            open(speaks)
+            XCTAssertTrue(app.navigationBars[forms].waitForExistence(timeout: 20), language)
+            keep("40-\(language)-forms")
+            for (name, pose) in [("questions", ["-demo", "-open", "w8ben"]), ("made", ["-demo", "-done", "w8ben"])] + (language == "es" ? [("w9", ["-demo", "-open", "w9"]), ("sign", ["-demo", "-done", "w9", "-signing"])] : []) {
+                open(speaks + pose)
+                let bar = app.navigationBars.firstMatch
+                XCTAssertTrue(bar.waitForExistence(timeout: 20), language)
+                if name == "questions" { XCTAssertTrue(app.staticTexts[question].firstMatch.waitForExistence(timeout: 20), language) }
+                sleep(4)
+                keep("41-\(language)-\(name)")
+            }
         }
     }
 }

@@ -36,7 +36,7 @@ struct FormView: View {
         _path = path
     }
 
-    private var number: String { Engine.shared.kind(model.form)?.number ?? "" }
+    private var number: String { Engine.shared.kind(model.form)?.named ?? "" }
 
     var body: some View {
         Form {
@@ -61,6 +61,7 @@ struct FormView: View {
             }
         }
         .sheet(item: $picking) { row in OptionList(row: row) { set(row.id, $0) } }
+        .reads(form: model.form)
     }
 
     private var finish: some View {
@@ -68,7 +69,7 @@ struct FormView: View {
             Button(action: make) {
                 HStack(spacing: 8) {
                     if making { ProgressView().tint(.white) }
-                    Text(making ? "Filling in the form" : "Make my \(number)").font(.headline)
+                    Text("Make my \(number)").font(.headline)
                 }
                 .frame(maxWidth: .infinity, minHeight: 50)
             }
@@ -79,7 +80,7 @@ struct FormView: View {
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 if let problem { Text(problem).font(.subheadline).foregroundStyle(Color.primary) }
-                else if !model.screen.blank.isEmpty { Text("Still empty: \(model.screen.blank.joined(separator: ", ")). You can write these on the printed form.") }
+                else if !model.screen.blank.isEmpty { Text("Still empty: \(listed(model.screen.blank)). You can write these on the printed form.") }
                 Text("Nothing you type leaves your iPhone.")
             }
             .padding(.top, 8)
@@ -102,7 +103,7 @@ struct FormView: View {
         Task {
             let made = await Engine.shared.make(model.form, model.kept, nil)
             making = false
-            guard let made else { problem = "The form could not be made. Close the app and try again."; return }
+            guard let made else { problem = said("The form could not be made. Go back, check the answers and try again."); return }
             if let stop = made.problem { problem = stop; return }
             store.finish(id, made, signature: nil)
             path.append(.done(id))
@@ -123,7 +124,7 @@ struct FormView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(row.label).font(.subheadline).foregroundStyle(Color.secondary)
-                        Text(row.options?.first { $0.id == row.value }?.name ?? "Choose").foregroundStyle(row.value?.isEmpty == false ? Color.primary : Brand.teal)
+                        Text(row.options?.first { $0.id == row.value }?.name ?? said("Choose")).foregroundStyle(row.value?.isEmpty == false ? Color.primary : Brand.teal)
                     }
                     Spacer()
                     Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(Color(.tertiaryLabel))
