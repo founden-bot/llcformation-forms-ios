@@ -11,7 +11,13 @@ permissions:
 jobs:
   walk:
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 30
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: w9, only: '-only-testing:TaxFormsUITests/WalkTests/testMakeSignAndKeepAW9' }
+          - { part: rest, only: '-skip-testing:TaxFormsUITests/WalkTests/testMakeSignAndKeepAW9' }
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
@@ -23,6 +29,7 @@ jobs:
           swift scripts/make-icon.swift Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
           xcodegen generate --spec project-tests.yml
       - name: Walk through the app
+        timeout-minutes: 30
         run: |
           DEVICE=$(xcrun simctl list devices available -j | python3 -c '
           import json,sys
@@ -30,7 +37,8 @@ jobs:
           c=[x for rt,xs in d.items() if "iOS" in rt for x in xs if x["name"].startswith("iPhone")]
           c.sort(key=lambda x:("Pro Max" in x["name"], x["name"])); print(c[-1]["udid"])')
           set -o pipefail
-          xcodebuild test -project TaxFormsCheck.xcodeproj -scheme TaxFormsCheck -destination "id=$DEVICE" \
+          xcrun simctl boot "$DEVICE" || true
+          xcodebuild test -project TaxFormsCheck.xcodeproj -scheme TaxFormsCheck -destination "id=$DEVICE" ${{ matrix.only }} \
             -resultBundlePath build/walk.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case|error:|\*\* TEST" || true
           grep -q "TEST SUCCEEDED" test.log
       - name: Keep the pictures
@@ -39,7 +47,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p build/walk
-          xcrun xcresulttool export attachments --path build/walk.xcresult --output-path build/walk
+          xcrun xcresulttool export attachments --path build/walk.xcresult --output-path build/walk || echo '[]' > build/walk/manifest.json
           cd build/walk && python3 - <<'P'
           import json,os
           for t in json.load(open("manifest.json")):
@@ -47,4 +55,4 @@ jobs:
                   n=a.get("suggestedHumanReadableName") or a["exportedFileName"]
                   if n.endswith(".png"): os.rename(a["exportedFileName"], "walk-"+n.split("_")[0]+".png")
           P
-          gh release create "check-${GITHUB_RUN_NUMBER}" walk-*.png --prerelease --title "Walk ${GITHUB_RUN_NUMBER}" --notes "The robot's pictures of the app's screens."
+          shopt -s nullglob; cp ../../test.log . && gh release create "check-${GITHUB_RUN_NUMBER}-${{ matrix.part }}" test.log walk-*.png --prerelease --title "Walk ${GITHUB_RUN_NUMBER} ${{ matrix.part }}" --notes "The robot's pictures of the app's screens."
