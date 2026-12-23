@@ -14,7 +14,7 @@ xcrun simctl bootstatus "$DEVICE" -b
 xcrun simctl status_bar "$DEVICE" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
 xcrun simctl install "$DEVICE" build/sim/Build/Products/Release-iphonesimulator/TaxForms.app
 shot() { local out=$1; shift; xcrun simctl launch --terminate-running-process "$DEVICE" cc.llcformation.forms -demo "$@"; sleep "${SHOT_WAIT:-12}"; xcrun simctl io "$DEVICE" screenshot "build/screenshots/$out.png"; }
-shot 00-warmup
+shot 00-warmup -done w9 -signed
 rm build/screenshots/00-warmup.png
 shot 01-done -done w9 -signed
 shot 02-forms

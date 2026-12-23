@@ -31,7 +31,7 @@ struct DoneView: View {
                 Section {
                     ForEach(Array(made.steps.enumerated()), id: \.offset) { i, step in
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text("\(i + 1)").font(.subheadline.monospacedDigit().weight(.semibold)).foregroundStyle(.secondary)
+                            Text("\(i + 1)").font(.subheadline.monospacedDigit().weight(.semibold)).foregroundStyle(Color.secondary)
                             Text(step).font(.subheadline).textSelection(.enabled)
                         }
                         .padding(.vertical, 2)
@@ -64,7 +64,7 @@ struct DoneView: View {
         if entry?.form == "w9", entry?.signature == nil {
             Button { signing = true } label: { Label("Sign it here", systemImage: "signature").font(.headline) }
                 .disabled(!made.blank.isEmpty)
-            if !made.blank.isEmpty { Text("To sign it here, first fill in \(made.blank.joined(separator: ", ")).").font(.footnote).foregroundStyle(.secondary) }
+            if !made.blank.isEmpty { Text("To sign it here, first fill in \(made.blank.joined(separator: ", ")).").font(.footnote).foregroundStyle(Color.secondary) }
         }
         if let file {
             ShareLink(item: file) { Label("Send or save the PDF", systemImage: "square.and.arrow.up").font(.headline) }
@@ -80,9 +80,9 @@ struct DoneView: View {
         if done == nil || done?.signed != (entry.signature != nil) { done = await Engine.shared.make(entry.form, entry.kept, entry.signature) }
         guard let done, let pdf = done.pdf, let data = Data(base64Encoded: pdf) else { failed = true; return }
         store.finish(id, done, signature: entry.signature)
-        page = PDFDocument(data: data)?.page(at: 0)?.thumbnail(of: CGSize(width: 1224, height: 1584), for: .mediaBox)
         file = FormStore.file(done, id)
         made = done
+        page = await Task.detached(priority: .userInitiated) { PDFDocument(data: data)?.page(at: 0)?.thumbnail(of: CGSize(width: 1224, height: 1584), for: .mediaBox) }.value
     }
     private func sign(_ signature: Signature) {
         guard let entry else { return }
@@ -164,7 +164,7 @@ struct SignView: View {
                         ForEach(Array(Self.certify.enumerated()), id: \.offset) { i, line in
                             HStack(alignment: .firstTextBaseline, spacing: 8) { Text("\(i + 1)."); Text(line) }.font(.subheadline)
                         }
-                        Text("Has the IRS told you that you are subject to backup withholding? Then print the form, cross out item 2 and sign it with a pen.").font(.footnote).foregroundStyle(.secondary)
+                        Text("Has the IRS told you that you are subject to backup withholding? Then print the form, cross out item 2 and sign it with a pen.").font(.footnote).foregroundStyle(Color.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
@@ -172,7 +172,7 @@ struct SignView: View {
                 VStack(spacing: 12) {
                     pad
                     HStack {
-                        Text("Date: \(Self.usDay(Date()))").font(.subheadline).foregroundStyle(.secondary)
+                        Text("Date: \(Self.usDay(Date()))").font(.subheadline).foregroundStyle(Color.secondary)
                         Spacer()
                         Button("Clear") { strokes = [] }.disabled(strokes.isEmpty)
                     }

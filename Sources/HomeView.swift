@@ -38,11 +38,11 @@ struct FormCard: View {
         HStack(spacing: 14) {
             Paper(number: form.number)
             VStack(alignment: .leading, spacing: 3) {
-                Text("Form \(form.number)").font(.headline).foregroundStyle(.primary)
-                Text(form.title).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text("Form \(form.number)").font(.headline).foregroundStyle(Color.primary)
+                Text(form.title).font(.subheadline).foregroundStyle(Color.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(.tertiaryLabel))
         }
         .padding(.vertical, 6)
         .contentShape(Rectangle())
@@ -54,7 +54,7 @@ struct Paper: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Text(number).font(.system(size: 12, weight: .heavy)).minimumScaleFactor(0.6).lineLimit(1).foregroundStyle(Brand.teal)
+            Text(number).font(.system(size: number.count > 7 ? 8 : 12, weight: .heavy)).minimumScaleFactor(0.6).lineLimit(1).foregroundStyle(Brand.teal)
             ForEach(0..<3, id: \.self) { _ in Capsule().fill(Color.secondary.opacity(0.35)).frame(height: 2) }
         }
         .padding(.horizontal, 6)
@@ -73,8 +73,8 @@ struct Heading: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if !title.isEmpty { Text(title).font(.headline).foregroundStyle(.primary) }
-            if let note { Text(note).font(.subheadline).foregroundStyle(.secondary) }
+            if !title.isEmpty { Text(title).font(.headline).foregroundStyle(Color.primary) }
+            if let note { Text(note).font(.subheadline).foregroundStyle(Color.secondary) }
         }
         .textCase(nil)
         .padding(.bottom, 4)
@@ -89,11 +89,11 @@ struct SavedRow: View {
         HStack(spacing: 14) {
             Paper(number: form?.number ?? "")
             VStack(alignment: .leading, spacing: 3) {
-                Text(entry.who.isEmpty ? "Form \(form?.number ?? "")" : entry.who).font(.headline).foregroundStyle(.primary).lineLimit(2)
-                Text("\(entry.made ? (entry.signature == nil ? "Ready" : "Signed") : "Not finished"), \(entry.changed.formatted(date: .abbreviated, time: .omitted))").font(.subheadline).foregroundStyle(.secondary)
+                Text(entry.who.isEmpty ? "Form \(form?.number ?? "")" : entry.who).font(.headline).foregroundStyle(Color.primary).lineLimit(2)
+                Text("\(entry.made ? (entry.signature == nil ? "Ready" : "Signed") : "Not finished"), \(entry.changed.formatted(date: .abbreviated, time: .omitted))").font(.subheadline).foregroundStyle(Color.secondary)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color(.tertiaryLabel))
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
@@ -109,7 +109,7 @@ struct SavedView: View {
             if store.saved.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("No forms yet").font(.headline)
-                    Text("A form you fill in stays here until you delete it, so you can send it again or change a line.").foregroundStyle(.secondary)
+                    Text("A form you fill in stays here until you delete it, so you can send it again or change a line.").foregroundStyle(Color.secondary)
                 }
                 .padding(.vertical, 6)
             } else {

@@ -9,7 +9,7 @@ struct AboutView: View {
             Section { Text("Answer a few plain questions and get the IRS's own form, filled in and ready to sign. Free, with no account and no ads.") }
             Section {
                 ForEach(Engine.shared.groups.flatMap(\.forms)) { form in
-                    HStack { Text("Form \(form.number)"); Spacer(); Text(form.revision).foregroundStyle(.secondary) }
+                    HStack { Text("Form \(form.number)"); Spacer(); Text(form.revision).foregroundStyle(Color.secondary) }
                 }
             } header: { Heading("The forms in this app") } footer: { Text("Each is the current form from irs.gov, last checked on December 23, 2026. What goes on which line follows the IRS's own instructions for it.") }
             Section { Text("What you type and the forms you make stay on this iPhone, where iOS encrypts them while it is locked. Nothing is sent to us, and they are left out of your backups.")

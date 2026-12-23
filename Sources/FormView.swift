@@ -78,7 +78,7 @@ struct FormView: View {
             .listRowBackground(Color.clear)
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
-                if let problem { Text(problem).font(.subheadline).foregroundStyle(.primary) }
+                if let problem { Text(problem).font(.subheadline).foregroundStyle(Color.primary) }
                 else if !model.screen.blank.isEmpty { Text("Still empty: \(model.screen.blank.joined(separator: ", ")). You can write these on the printed form.") }
                 Text("Nothing you type leaves your iPhone.")
             }
@@ -122,11 +122,11 @@ struct FormView: View {
             Button { focus = nil; picking = row } label: {
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(row.label).font(.subheadline).foregroundStyle(.secondary)
+                        Text(row.label).font(.subheadline).foregroundStyle(Color.secondary)
                         Text(row.options?.first { $0.id == row.value }?.name ?? "Choose").foregroundStyle(row.value?.isEmpty == false ? Color.primary : Brand.teal)
                     }
                     Spacer()
-                    Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(.tertiary)
+                    Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(Color(.tertiaryLabel))
                 }
                 .contentShape(Rectangle())
             }
@@ -136,7 +136,7 @@ struct FormView: View {
         case .note:
             VStack(alignment: .leading, spacing: 4) {
                 if !row.label.isEmpty { Text(row.label).font(.headline) }
-                if let text = row.text, !text.isEmpty { Text(text).font(.subheadline).foregroundStyle(row.label.isEmpty ? .primary : .secondary) }
+                if let text = row.text, !text.isEmpty { Text(text).font(.subheadline).foregroundStyle(row.label.isEmpty ? Color.primary : Color.secondary) }
             }
             .padding(.vertical, 2)
         case .button: Button(row.label, role: row.remove == true ? .destructive : nil) { focus = nil; set(row.id, true) }
@@ -146,7 +146,7 @@ struct FormView: View {
 
     private func textRow(_ row: FormRow) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(row.label).font(.subheadline).foregroundStyle(.secondary).accessibilityHidden(true)
+            Text(row.label).font(.subheadline).foregroundStyle(Color.secondary).accessibilityHidden(true)
             TextField(row.placeholder ?? "", text: Binding(get: { row.value ?? "" }, set: { if $0 != row.value { set(row.id, $0) } }), axis: row.tall == true ? .vertical : .horizontal)
                 .lineLimit(row.tall == true ? 4...10 : 1...1)
                 .focused($focus, equals: row.id)
@@ -157,7 +157,7 @@ struct FormView: View {
                 .submitLabel(.next)
                 .onSubmit(next)
                 .accessibilityLabel(row.label)
-            if let hint = row.hint { Text(hint).font(.footnote).foregroundStyle(.secondary) }
+            if let hint = row.hint { Text(hint).font(.footnote).foregroundStyle(Color.secondary) }
         }
         .contentShape(Rectangle())
         .onTapGesture { focus = row.id }
@@ -185,8 +185,8 @@ struct OptionLabel: View {
         HStack(spacing: 12) {
             Image(systemName: on ? "largecircle.fill.circle" : "circle").font(.title3).foregroundStyle(on ? Brand.teal : Color.secondary.opacity(0.6))
             VStack(alignment: .leading, spacing: 2) {
-                Text(option.name).foregroundStyle(.primary)
-                if let note = option.note { Text(note).font(.footnote).foregroundStyle(.secondary) }
+                Text(option.name).foregroundStyle(Color.primary)
+                if let note = option.note { Text(note).font(.footnote).foregroundStyle(Color.secondary) }
             }
             Spacer(minLength: 0)
         }
@@ -236,7 +236,7 @@ struct DayRow: View {
                     Button("Choose") { set(row.id == "born" ? "1990-01-01" : Engine.today()) }.buttonStyle(.bordered)
                 }
             }
-            if let hint = row.hint { Text(hint).font(.footnote).foregroundStyle(.secondary) }
+            if let hint = row.hint { Text(hint).font(.footnote).foregroundStyle(Color.secondary) }
         }
     }
 }
