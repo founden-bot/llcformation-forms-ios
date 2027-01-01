@@ -120,3 +120,8 @@
 "US business accounts for owners abroad" = "해외 소유자를 위한 미국 비즈니스 계좌";
 "Some US clients would rather pay a US company. You can own one from abroad." = "일부 미국 고객은 미국 회사에 지급하기를 선호합니다. 해외에서도 미국 회사를 소유할 수 있습니다.";
 "See what a US LLC costs" = "미국 LLC 비용 보기";
+"Part III · Certification" = "제III부 · 확인";
+"You can also complete these fields in the PDF. Review Part III and sign separately." = "PDF에서도 이 항목들을 작성할 수 있습니다. 제III부를 검토하고 별도로 서명하세요.";
+"Date you sign" = "서명일";
+"The date will stay blank until you enter a valid day, month and year." = "올바른 연월일을 모두 입력할 때까지 날짜는 빈칸으로 남습니다.";
+"I certify that I have the capacity to sign for the person identified on line 1 of this form." = "본인은 이 양식의 1행에 기재된 사람을 대신해 서명할 권한이 있음을 확인합니다.";

@@ -120,3 +120,8 @@
 "US business accounts for owners abroad" = "海外オーナー向けの米国ビジネス口座";
 "Some US clients would rather pay a US company. You can own one from abroad." = "米国企業への支払いを好む米国の取引先もあります。海外からでも米国の会社を所有できます。";
 "See what a US LLC costs" = "米国LLCの費用を見る";
+"Part III · Certification" = "第III部 · 証明";
+"You can also complete these fields in the PDF. Review Part III and sign separately." = "これらの欄はPDFでも入力できます。第III部の内容を確認し、別途署名してください。";
+"Date you sign" = "署名日";
+"The date will stay blank until you enter a valid day, month and year." = "有効な年月日をすべて入力するまで日付欄は空白のままです。";
+"I certify that I have the capacity to sign for the person identified on line 1 of this form." = "この書類の1行目に記載された人に代わって署名する権限があることを証明します。";

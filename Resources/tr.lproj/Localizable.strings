@@ -120,3 +120,8 @@
 "US business accounts for owners abroad" = "Yurt dışındaki sahipler için ABD işletme hesapları";
 "Some US clients would rather pay a US company. You can own one from abroad." = "Bazı ABD'li müşteriler bir ABD şirketine ödeme yapmayı tercih eder. Yurt dışından bir tane sahibi olabilirsiniz.";
 "See what a US LLC costs" = "Bir ABD LLC'sinin maliyetini gör";
+"Part III · Certification" = "Bölüm III · Beyan";
+"You can also complete these fields in the PDF. Review Part III and sign separately." = "Bu alanları PDF üzerinde de doldurabilirsiniz. Bölüm III’ü kontrol edip ayrıca imzalayın.";
+"Date you sign" = "İmza tarihi";
+"The date will stay blank until you enter a valid day, month and year." = "Geçerli bir gün, ay ve yıl girene kadar tarih boş kalır.";
+"I certify that I have the capacity to sign for the person identified on line 1 of this form." = "Bu formun 1. satırında belirtilen kişi adına imza atmaya yetkili olduğumu beyan ederim.";

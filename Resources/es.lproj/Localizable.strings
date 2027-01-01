@@ -120,6 +120,11 @@
 "US business accounts for owners abroad" = "Cuentas de empresa en EE. UU. para dueños en el extranjero";
 "Some US clients would rather pay a US company. You can own one from abroad." = "Algunos clientes de EE. UU. prefieren pagar a una empresa de allí. Puedes tener una desde el extranjero.";
 "See what a US LLC costs" = "Ver cuánto cuesta una LLC en EE. UU.";
+"Part III · Certification" = "Parte III · Certificación";
+"You can also complete these fields in the PDF. Review Part III and sign separately." = "También puedes rellenar estos campos en el PDF. Revisa la parte III y firma por separado.";
+"Date you sign" = "Fecha de la firma";
+"The date will stay blank until you enter a valid day, month and year." = "La fecha quedará en blanco hasta que indiques un día, mes y año válidos.";
+"I certify that I have the capacity to sign for the person identified on line 1 of this form." = "Certifico que tengo autoridad para firmar en nombre de la persona identificada en la línea 1 de este formulario.";
 "Just me" = "Solo yo";
 "Freelancer or sole proprietor, no LLC" = "Trabajador independiente o dueño único, sin LLC";
 "LLC with one owner" = "LLC de un solo dueño";

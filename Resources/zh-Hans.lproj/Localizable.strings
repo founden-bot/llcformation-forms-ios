@@ -120,3 +120,8 @@
 "US business accounts for owners abroad" = "面向海外所有人的美国企业账户";
 "Some US clients would rather pay a US company. You can own one from abroad." = "有些美国客户更愿意付款给美国公司。你在海外也可以拥有一家。";
 "See what a US LLC costs" = "查看美国 LLC 的费用";
+"Part III · Certification" = "第三部分 · 声明";
+"You can also complete these fields in the PDF. Review Part III and sign separately." = "也可以在 PDF 中填写这些项目。请核对第三部分并另行签名。";
+"Date you sign" = "签署日期";
+"The date will stay blank until you enter a valid day, month and year." = "输入有效的年、月、日后，日期才会显示。";
+"I certify that I have the capacity to sign for the person identified on line 1 of this form." = "我确认本人有权代表此表第 1 行列明的个人签字。";
